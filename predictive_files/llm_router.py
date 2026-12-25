@@ -1,3 +1,4 @@
+
 import re
 import os
 import json
@@ -7,9 +8,14 @@ from langchain_groq import ChatGroq
 load_dotenv()
 groq = os.getenv('GROQ')
 
-llm = ChatGroq(model="llama-3.3-70b-versatile", api_key=groq, temperature=0.3)
+llm = None
+if groq:
+    llm = ChatGroq(model="llama-3.3-70b-versatile",api_key=groq,temperature=0.3)
 
 def llm_query_router(user_query):
+    if llm is None:
+        return {}
+
     prompt = f"""
 You are a smart assistant that decides which file and unit to use based on the user's request.
 
@@ -25,22 +31,19 @@ Available PYQ files:
 - iml.txt
 - ai.txt
 
-Valid Units (in every subject):
+Valid Units:
 - Unit-I
 - Unit-II
 - Unit-III
 - Unit-IV
 - Unit-V
 
-When the user says: "{user_query}", return a JSON like this with the most relevant file and unit:
+When the user says: "{user_query}", return a JSON with:
 {{
   "syllabus_path": "<one of the syllabus files above>",
   "pyq_pdf_path": "<matching pyq txt>",
   "unit": "<one of Unit-I to Unit-V>"
 }}
-
-If you don’t know the answer, just say:
-"Sorry, I don’t know. I will update soon."
 """
     response = llm.invoke(prompt).content
 
